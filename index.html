@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="動くリマインダー">
+<title>🏃 動くリマインダー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #f5f4f0;
+  --bg2:      #eceae4;
+  --bg3:      #e2dfd7;
+  --card:     #ffffff;
+  --text:     #1c1a17;
+  --sub:      #7a7570;
+  --border:   rgba(0,0,0,0.08);
+  --border2:  rgba(0,0,0,0.14);
+  --green:    #3a6b4a;
+  --green-l:  #eaf2ec;
+  --green-d:  #2d5539;
+  --amber:    #b8720a;
+  --amber-l:  #fdf3e3;
+  --red:      #c0392b;
+  --red-l:    #fdecea;
+  --slack:    #4a154b;
+  --slack-l:  #f8f0f9;
+  --r:        12px;
+  --r-sm:     7px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:     #141412;
+    --bg2:    #1e1d1a;
+    --bg3:    #252320;
+    --card:   #1e1d1a;
+    --text:   #f0ede8;
+    --sub:    #8a8580;
+    --border: rgba(255,255,255,0.07);
+    --border2:rgba(255,255,255,0.13);
+    --green-l:#0f2016;
+    --amber-l:#1e1200;
+    --red-l:  #1e0a08;
+    --slack-l:#1a0a1b;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:var(--bg);font-family:'Noto Sans JP',sans-serif;color:var(--text);font-size:14px}
+
+/* ── LAYOUT ── */
+#app{max-width:520px;margin:0 auto;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,24px)}
+.tab-bar{display:flex;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
+.tab-btn{flex:1;padding:14px 8px;font-size:12px;font-weight:500;color:var(--sub);background:none;border:none;cursor:pointer;border-bottom:2px solid transparent;font-family:'Noto Sans JP',sans-serif;transition:all .2s}
+.tab-btn.active{color:var(--green);border-bottom-color:var(--green)}
+.tab-pane{display:none;padding:16px}
+.tab-pane.active{display:block}
+
+/* ── TIMER ── */
+.timer-wrap{background:var(--card);border-radius:var(--r);border:1px solid var(--border);padding:20px;margin-bottom:12px}
+.timer-num{font-family:'DM Mono',monospace;font-size:64px;font-weight:500;letter-spacing:-3px;color:var(--green);line-height:1;margin-bottom:12px;transition:color .4s}
+.timer-num.warn{color:var(--amber)}
+.timer-num.done{color:var(--red)}
+.prog-wrap{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-bottom:10px}
+.prog-bar{height:100%;background:var(--green);border-radius:2px;transition:width 1s linear,background .4s}
+.prog-bar.warn{background:var(--amber)}
+.prog-bar.done{background:var(--red)}
+.timer-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-bottom:14px}
+.ivl-row{display:flex;gap:6px;margin-bottom:14px}
+.ivl-btn{flex:1;padding:7px 0;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r-sm);font-size:12px;color:var(--sub);cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .15s}
+.ivl-btn.on{background:var(--green-l);border-color:var(--green);color:var(--green);font-weight:500}
+.ctrl-row{display:flex;gap:7px}
+.btn{flex:1;padding:10px 8px;border:1px solid var(--border2);border-radius:var(--r-sm);background:var(--card);font-size:13px;color:var(--text);cursor:pointer;font-family:'Noto Sans JP',sans-serif;white-space:nowrap;transition:all .15s}
+.btn:active{transform:scale(.97)}
+.btn-go{background:var(--green);color:#fff;border-color:var(--green);font-weight:500}
+.btn-go:hover{background:var(--green-d)}
+
+/* ── SUGGEST CARD ── */
+.suggest-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px;position:relative;overflow:hidden}
+.suggest-wrap::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--green);border-radius:3px 0 0 3px}
+.cat-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:500;margin-bottom:9px}
+.suggest-title{font-size:15px;font-weight:500;line-height:1.55;margin-bottom:9px}
+.tag-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:13px}
+.tag{background:var(--bg2);border:1px solid var(--border);border-radius:99px;padding:2px 8px;font-size:11px;color:var(--sub)}
+.dur-tag{background:var(--green-l);color:var(--green);border-color:rgba(58,107,74,.2)}
+.act-row{display:flex;gap:7px;flex-wrap:wrap}
+.btn-yt{display:inline-flex;align-items:center;gap:5px;background:var(--green);color:#fff;border:none;border-radius:var(--r-sm);padding:9px 14px;font-size:13px;font-weight:500;font-family:'Noto Sans JP',sans-serif;cursor:pointer;text-decoration:none;transition:background .15s}
+.btn-yt:active{background:var(--green-d)}
+.btn-slack{display:inline-flex;align-items:center;gap:5px;background:var(--slack);color:#fff;border:none;border-radius:var(--r-sm);padding:9px 14px;font-size:13px;font-weight:500;font-family:'Noto Sans JP',sans-serif;cursor:pointer;transition:background .15s}
+.btn-slack:disabled{opacity:.5;cursor:not-allowed}
+.btn-slack.no-webhook{background:var(--bg3);color:var(--sub);border:1px solid var(--border2)}
+.btn-outline{display:inline-flex;align-items:center;gap:5px;background:var(--bg2);color:var(--sub);border:1px solid var(--border2);border-radius:var(--r-sm);padding:9px 12px;font-size:13px;font-family:'Noto Sans JP',sans-serif;cursor:pointer;transition:all .15s}
+.btn-done{width:100%;margin-top:8px;padding:9px;background:var(--bg2);color:var(--sub);border:1px solid var(--border);border-radius:var(--r-sm);font-size:13px;font-family:'Noto Sans JP',sans-serif;cursor:pointer;transition:all .15s}
+
+/* ── HISTORY ── */
+.hist-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:12px}
+.hist-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+.hist-row:last-child{border-bottom:none}
+.hdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.htime{font-family:'DM Mono',monospace;font-size:11px;color:var(--sub);min-width:38px}
+.htitle{flex:1;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.hdur{font-size:11px;color:var(--sub)}
+.hslack{font-size:10px;color:var(--slack);font-weight:500}
+
+/* ── BANNER ── */
+.banner{display:none;align-items:center;gap:10px;background:var(--amber-l);border:1px solid rgba(184,114,10,.25);border-radius:var(--r-sm);padding:11px 14px;margin-bottom:12px;font-size:13px;color:var(--amber)}
+.banner.show{display:flex;animation:slideIn .3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* ── LIST MANAGER ── */
+.list-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.list-head h2{font-size:15px;font-weight:700}
+.btn-add{display:inline-flex;align-items:center;gap:5px;background:var(--green);color:#fff;border:none;border-radius:var(--r-sm);padding:7px 13px;font-size:13px;font-weight:500;font-family:'Noto Sans JP',sans-serif;cursor:pointer}
+
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filter-chip{padding:4px 11px;border:1px solid var(--border2);border-radius:99px;font-size:11px;color:var(--sub);background:var(--card);cursor:pointer;transition:all .15s;font-family:'Noto Sans JP',sans-serif}
+.filter-chip.on{background:var(--green-l);border-color:var(--green);color:var(--green);font-weight:500}
+
+.video-item{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;margin-bottom:8px;display:flex;align-items:flex-start;gap:10px}
+.vi-main{flex:1;min-width:0}
+.vi-title{font-size:13px;font-weight:500;margin-bottom:5px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vi-meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.vi-badge{padding:1px 7px;border-radius:99px;font-size:10px;font-weight:500}
+.vi-actions{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+.btn-icon{width:28px;height:28px;border:1px solid var(--border2);border-radius:var(--r-sm);background:var(--bg2);color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .15s}
+.btn-icon:hover{background:var(--bg3)}
+.btn-icon.del:hover{background:var(--red-l);color:var(--red);border-color:rgba(192,57,43,.3)}
+
+.empty-state{text-align:center;padding:40px 20px;color:var(--sub)}
+.empty-state .e-icon{font-size:40px;margin-bottom:12px}
+.empty-state p{font-size:13px;line-height:1.6}
+
+/* ── SETTINGS ── */
+.setting-group{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.setting-group h3{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--sub);margin-bottom:14px}
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:12px;color:var(--sub);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:9px 11px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r-sm);font-size:13px;color:var(--text);font-family:'Noto Sans JP',sans-serif;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green)}
+.field textarea{resize:vertical;min-height:60px}
+.webhook-status{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:6px}
+.wdot{width:7px;height:7px;border-radius:50%}
+.btn-save{width:100%;padding:11px;background:var(--green);color:#fff;border:none;border-radius:var(--r-sm);font-size:14px;font-weight:500;font-family:'Noto Sans JP',sans-serif;cursor:pointer;margin-top:4px}
+.btn-save:active{background:var(--green-d)}
+.btn-danger{padding:8px 14px;background:var(--red-l);color:var(--red);border:1px solid rgba(192,57,43,.2);border-radius:var(--r-sm);font-size:12px;font-family:'Noto Sans JP',sans-serif;cursor:pointer}
+
+/* ── MODAL ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:200;padding:0}
+.modal-bg.open{display:flex;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--card);border-radius:20px 20px 0 0;padding:20px 20px env(safe-area-inset-bottom,20px);width:100%;max-width:520px;max-height:92vh;overflow-y:auto;animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.modal-head h3{font-size:16px;font-weight:700}
+.btn-close{width:30px;height:30px;background:var(--bg3);border:none;border-radius:50%;cursor:pointer;font-size:16px;color:var(--sub);display:flex;align-items:center;justify-content:center}
+.modal .field{margin-bottom:11px}
+.color-row{display:flex;gap:6px;flex-wrap:wrap}
+.color-chip{width:28px;height:28px;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:all .15s}
+.color-chip.on{border-color:var(--text);transform:scale(1.1)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(10px);background:#1c1a17;color:#fff;padding:9px 18px;border-radius:99px;font-size:13px;opacity:0;transition:all .3s;pointer-events:none;z-index:999;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.25);font-family:'Noto Sans JP',sans-serif}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{background:var(--green)}
+.toast.err{background:var(--red)}
+
+/* ── SPINNER ── */
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:rot .7s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ── THUMBNAIL ── */
+.thumb-wrap{position:relative;width:100%;padding-top:56.25%;border-radius:var(--r-sm);overflow:hidden;margin-bottom:12px;background:var(--bg3);cursor:pointer}
+.thumb-wrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .3s}
+.thumb-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.25)}
+.thumb-play-btn{width:52px;height:52px;background:rgba(255,255,255,.92);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+
+/* ── TIMER FILTER ── */
+.filter-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;margin-bottom:12px}
+.filter-section{margin-bottom:10px}
+.filter-section:last-of-type{margin-bottom:0}
+.filter-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--sub);margin-bottom:7px}
+.fchip-row{display:flex;flex-wrap:wrap;gap:5px}
+.fchip{padding:5px 12px;border:1px solid var(--border2);border-radius:99px;font-size:12px;color:var(--sub);background:var(--bg2);cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .15s;white-space:nowrap}
+.fchip.on{background:var(--green-l);border-color:var(--green);color:var(--green);font-weight:500}
+.fchip.warn-on{background:var(--amber-l);border-color:var(--amber);color:var(--amber);font-weight:500}
+
+/* ── SECTION LABEL ── */
+.slabel{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.10em;color:var(--sub);margin-bottom:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('timer',this)">⏱ タイマー</button>
+    <button class="tab-btn" onclick="switchTab('list',this)">📋 リスト</button>
+    <button class="tab-btn" onclick="switchTab('settings',this)">⚙️ 設定</button>
+  </div>
+
+  <!-- ─── TIMER TAB ─── -->
+  <div class="tab-pane active" id="tab-timer">
+    <div class="banner" id="banner"><span style="font-size:18px">🔔</span><span id="banner-text"></span></div>
+
+    <div class="timer-wrap">
+      <div class="slabel">次の運動まで</div>
+      <div class="timer-num" id="tnum">60:00</div>
+      <div class="prog-wrap"><div class="prog-bar" id="pbar" style="width:100%"></div></div>
+      <div class="timer-meta"><span id="tstatus">開始前</span><span id="tlabel">間隔: 60分</span></div>
+      <div class="ivl-row">
+        <button class="ivl-btn" onclick="setIvl(30,this)">30分</button>
+        <button class="ivl-btn on" onclick="setIvl(60,this)">60分</button>
+        <button class="ivl-btn" onclick="setIvl(90,this)">90分</button>
+        <button class="ivl-btn" onclick="setIvl(120,this)">120分</button>
+      </div>
+      <div class="ctrl-row">
+        <button class="btn btn-go" id="sbtn" onclick="toggleTimer()">▶ 開始</button>
+        <button class="btn" onclick="resetTimer()">↺ リセット</button>
+        <button class="btn" onclick="skipVideo()">次へ →</button>
+      </div>
+    </div>
+
+    <!-- フィルター -->
+    <div class="filter-card" id="timer-filter-card">
+      <div class="filter-section">
+        <div class="filter-label">⏱ 時間</div>
+        <div class="fchip-row" id="tf-time"></div>
+      </div>
+      <div class="filter-section" id="tf-cat-section">
+        <div class="filter-label">🏷 カテゴリ</div>
+        <div class="fchip-row" id="tf-cat"></div>
+      </div>
+      <div class="filter-section" id="tf-tag-section">
+        <div class="filter-label">🔖 キーワード</div>
+        <div class="fchip-row" id="tf-tag"></div>
+      </div>
+      <div id="tf-count" style="font-size:11px;color:var(--sub);margin-top:6px;text-align:right"></div>
+    </div>
+
+    <div id="suggest-area"></div>
+    <div id="history-area"></div>
+  </div>
+
+  <!-- ─── LIST TAB ─── -->
+  <div class="tab-pane" id="tab-list">
+    <div class="list-head">
+      <h2>動画リスト</h2>
+      <button class="btn-add" onclick="openModal()">＋ 追加</button>
+    </div>
+    <div class="filter-row" id="filter-row"></div>
+    <div id="video-list"></div>
+  </div>
+
+  <!-- ─── SETTINGS TAB ─── -->
+  <div class="tab-pane" id="tab-settings">
+    <div class="setting-group">
+      <h3>Slack通知（オプション）</h3>
+      <div class="field">
+        <label>Incoming Webhook URL</label>
+        <input type="url" id="wh-input" placeholder="https://hooks.slack.com/services/..." autocomplete="off">
+        <div class="webhook-status" id="wh-status"></div>
+      </div>
+      <div class="field">
+        <label>チャンネル名（表示用）</label>
+        <input type="text" id="wh-channel" placeholder="例: #運動記録">
+      </div>
+      <p style="font-size:11px;color:var(--sub);line-height:1.6;margin-bottom:12px">
+        未設定でもタブのファビコン・タイトルで通知します。<br>
+        Slack → アプリ管理 → Incoming Webhooks で取得できます。
+      </p>
+      <button class="btn-save" onclick="saveSettings()">保存</button>
+    </div>
+
+    <div class="setting-group">
+      <h3>タイマー音（オプション）</h3>
+      <div class="field">
+        <label>時間になったとき</label>
+        <select id="sound-select">
+          <option value="none">なし</option>
+          <option value="beep" selected>ビープ音</option>
+          <option value="bell">ベル</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="setting-group">
+      <h3>🏃 このアプリについて</h3>
+      <p style="font-size:13px;color:var(--text);line-height:1.8;margin-bottom:10px">
+        座りすぎを防ぐための、カスタム運動リマインダーです。
+      </p>
+      <p style="font-size:12px;color:var(--sub);line-height:1.9;margin-bottom:10px">
+        ① 「📋 リスト」タブからYouTube動画を登録<br>
+        ② 「⏱ タイマー」タブで間隔を設定してスタート<br>
+        ③ 時間になったらタブのアイコン・タイトルで通知<br>
+        ④ お好みでSlack通知も設定できます（任意）
+      </p>
+      <p style="font-size:11px;color:var(--sub);line-height:1.6;border-top:1px solid var(--border);padding-top:10px">
+        最初に入っている動画はサンプルです。<br>
+        筋トレ・ストレッチ・ヨガなど、お好みのYouTube URLに入れ替えてください。<br>
+        データはブラウザに自動保存されます。
+      </p>
+    </div>
+
+    <div class="setting-group">
+      <h3>データ管理</h3>
+      <p style="font-size:12px;color:var(--sub);margin-bottom:12px;line-height:1.6">
+        動画リスト・設定はブラウザに自動保存されます。<br>
+        別のデバイスに移行する場合はエクスポートしてください。
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-save" style="flex:1" onclick="exportData()">📤 エクスポート</button>
+        <button class="btn-save" style="flex:1;background:var(--bg3);color:var(--text);border:1px solid var(--border2)" onclick="document.getElementById('import-file').click()">📥 インポート</button>
+      </div>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+      <div style="margin-top:10px">
+        <button class="btn-danger" onclick="clearAllData()">⚠️ 全データを削除</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODAL ─── -->
+<div class="modal-bg" id="modal-bg" onclick="closeModalBg(event)">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-title">動画を追加</h3>
+      <button class="btn-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field">
+      <label>タイトル *</label>
+      <input type="text" id="f-title" placeholder="例: 5分肩こり解消ヨガ">
+    </div>
+    <div class="field">
+      <label>YouTube URL *</label>
+      <input type="url" id="f-url" placeholder="https://www.youtube.com/watch?v=...">
+    </div>
+    <div style="display:flex;gap:8px">
+      <div class="field" style="flex:1">
+        <label>時間（分） *</label>
+        <input type="number" id="f-mins" min="1" max="60" placeholder="10">
+      </div>
+      <div class="field" style="flex:1">
+        <label>カテゴリ</label>
+        <input type="text" id="f-cat" placeholder="例: ヨガ">
+      </div>
+    </div>
+    <div class="field">
+      <label>タグ（カンマ区切り）</label>
+      <input type="text" id="f-tags" placeholder="例: 肩こり, 初心者, 座ったまま">
+    </div>
+    <div class="field">
+      <label>カラー</label>
+      <div class="color-row" id="color-row"></div>
+    </div>
+    <input type="hidden" id="f-id">
+    <button class="btn-save" onclick="saveVideo()">保存</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── COLORS ───
+const COLORS = [
+  {id:'green', bg:'#eaf2ec', fg:'#3a6b4a', dot:'#3a6b4a'},
+  {id:'blue',  bg:'#e8f0f8', fg:'#2c5f8a', dot:'#2c5f8a'},
+  {id:'purple',bg:'#f0eaf8', fg:'#6a3a8a', dot:'#6a3a8a'},
+  {id:'red',   bg:'#fdecea', fg:'#c0392b', dot:'#c0392b'},
+  {id:'amber', bg:'#fdf3e3', fg:'#b8720a', dot:'#b8720a'},
+  {id:'teal',  bg:'#e3f4f4', fg:'#2a7a7a', dot:'#2a7a7a'},
+  {id:'pink',  bg:'#fdeef4', fg:'#a03060', dot:'#a03060'},
+  {id:'slate', bg:'#eaecf0', fg:'#4a5568', dot:'#4a5568'},
+];
+
+// ─── DEFAULT VIDEOS（サンプル）───
+// 「📋 リスト」タブから自分のYouTube動画を追加・編集できます
+const DEFAULT_VIDEOS = [
+  {id:'s1',title:'【5分】肩こり・首こり解消ストレッチ（座ったままOK）',url:'https://www.youtube.com/watch?v=p4C0M-jArHQ',mins:5,cat:'ストレッチ',tags:['肩こり','首こり','座ったまま','サンプル'],color:'green'},
+  {id:'s2',title:'【7分】眼精疲労をとるヨガ（デスクワーク後に）',url:'https://youtu.be/KaDsJF0qK6U',mins:7,cat:'ヨガ',tags:['眼精疲労','座ったまま','サンプル'],color:'blue'},
+  {id:'s3',title:'【10分】姿勢改善・肩こり解消ヨガ',url:'https://www.youtube.com/watch?v=iF6kEb32ajI',mins:10,cat:'ヨガ',tags:['姿勢','肩こり','サンプル'],color:'green'},
+  {id:'s4',title:'【10分】全身ストレッチ・疲労回復',url:'https://www.youtube.com/watch?v=N-1JHRQC6cE',mins:10,cat:'ストレッチ',tags:['全身','疲労回復','サンプル'],color:'teal'},
+  {id:'s5',title:'【15分】自律神経を整える夜ヨガ',url:'https://youtu.be/CPN5q-vipx0',mins:15,cat:'ヨガ',tags:['自律神経','夜ヨガ','安眠','サンプル'],color:'purple'},
+];
+
+// ─── STATE ───
+let videos  = JSON.parse(localStorage.getItem('mv_videos') || 'null') || DEFAULT_VIDEOS;
+let settings = JSON.parse(localStorage.getItem('mv_settings') || '{}');
+let history = JSON.parse(localStorage.getItem('mv_history') || '[]');
+let filterCat = 'all';
+let filterMaxMins = 0; // 0=all
+let editId = null;
+let selectedColor = 'green';
+
+let ivlMins = 60, totalSecs = 3600, remaining = 3600;
+let running = false, ticker = null, currentIdx = -1;
+
+// ─── SAVE ───
+function save() {
+  localStorage.setItem('mv_videos', JSON.stringify(videos));
+  localStorage.setItem('mv_settings', JSON.stringify(settings));
+  localStorage.setItem('mv_history', JSON.stringify(history.slice(0,20)));
+}
+
+// ─── TABS ───
+function switchTab(id, el) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  el.classList.add('active');
+  if (id === 'list') renderList();
+  if (id === 'settings') loadSettings();
+}
+
+// ─── TIMER ───
+function setIvl(mins, el) {
+  ivlMins = mins; totalSecs = mins * 60; remaining = totalSecs;
+  document.querySelectorAll('.ivl-btn').forEach(b => b.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('tlabel').textContent = '間隔: ' + mins + '分';
+  if (running) stopTimer();
+  updateDisplay();
+}
+function toggleTimer() { running ? stopTimer() : startTimer(); }
+function startTimer() {
+  if (ticker) { clearInterval(ticker); ticker = null; }
+  // 候補がなければ選ぶ
+  if (currentIdx < 0) pickVideo();
+  running = true;
+  document.getElementById('sbtn').textContent = '⏸ 停止';
+  ticker = setInterval(() => {
+    if (remaining > 0) {
+      remaining--;
+      updateDisplay();
+      if (remaining === 300) showToast('あと5分で休憩タイムです！');
+      if (remaining === 0) onEnd();
+    }
+  }, 1000);
+}
+function stopTimer() {
+  running = false; clearInterval(ticker);
+  document.getElementById('sbtn').textContent = '▶ 開始';
+  updateDisplay();
+}
+function resetTimer() {
+  stopTimer(); remaining = totalSecs; updateDisplay();
+  document.getElementById('tstatus').textContent = '開始前';
+}
+function onEnd() {
+  stopTimer();
+  showBanner('🏃 運動タイム！体を動かしましょう');
+  playSound();
+  pickVideo();
+}
+
+function updateDisplay() {
+  const m = Math.floor(remaining / 60), s = remaining % 60;
+  const pct = Math.round((remaining / totalSecs) * 100);
+  const tnum = document.getElementById('tnum');
+  const pbar = document.getElementById('pbar');
+  tnum.textContent = pad(m) + ':' + pad(s);
+  pbar.style.width = pct + '%';
+  const warn = remaining > 0 && remaining <= 300;
+  const done = remaining <= 0;
+  tnum.className = 'timer-num' + (done ? ' done' : warn ? ' warn' : '');
+  pbar.className  = 'prog-bar'  + (done ? ' done' : warn ? ' warn' : '');
+  if (done) document.getElementById('tstatus').textContent = '⏰ 運動の時間！';
+  else if (running) document.getElementById('tstatus').textContent = '⏱ カウントダウン中';
+  else if (remaining < totalSecs) document.getElementById('tstatus').textContent = '一時停止中';
+  updateFavicon(remaining, running);
+  // タブタイトル
+  if (done) document.title = '🎉 運動の時間！ | 動くリマインダー';
+  else if (running && warn) document.title = '⚠️ ' + pad(m) + ':' + pad(s) + ' | 動くリマインダー';
+  else if (running) document.title = '⏱ ' + pad(m) + ':' + pad(s) + ' | 動くリマインダー';
+  else document.title = '🏃 動くリマインダー';
+}
+
+function pad(n) { return String(n).padStart(2,'0'); }
+
+// ─── FAVICON ───
+function updateFavicon(rem, isRunning) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  let bg, emoji;
+  if (rem <= 0)                    { bg='#c0392b'; emoji='🎉'; }
+  else if (isRunning && rem<=300)  { bg='#b8720a'; emoji='⚠️'; }
+  else if (isRunning)              { bg='#3a6b4a'; emoji='🏃'; }
+  else                             { bg='#7a7570'; emoji='🏃'; }
+  ctx.fillStyle = bg;
+  rr(ctx,0,0,64,64,14); ctx.fill();
+  ctx.font='40px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(emoji,32,34);
+  let lnk = document.querySelector("link[rel='icon']");
+  if (!lnk){lnk=document.createElement('link');lnk.rel='icon';document.head.appendChild(lnk);}
+  lnk.href = c.toDataURL('image/png');
+}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
+
+// ─── SOUND ───
+function playSound() {
+  const s = (settings.sound || 'beep');
+  if (s === 'none') return;
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (s === 'beep') {
+      [523,659,784].forEach((f,i)=>{
+        const o=ac.createOscillator(),g=ac.createGain();
+        o.connect(g);g.connect(ac.destination);
+        o.frequency.value=f; g.gain.setValueAtTime(.3,ac.currentTime+i*.15);
+        g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+i*.15+.3);
+        o.start(ac.currentTime+i*.15); o.stop(ac.currentTime+i*.15+.3);
+      });
+    } else {
+      const o=ac.createOscillator(),g=ac.createGain();
+      o.type='sine'; o.frequency.value=880;
+      o.connect(g);g.connect(ac.destination);
+      g.gain.setValueAtTime(.4,ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+1);
+      o.start(); o.stop(ac.currentTime+1);
+    }
+  } catch(e){}
+}
+
+// ─── PICK VIDEO ───
+// タイマー用フィルター状態
+let tfTime = 'all';   // 'all' | '5' | '10' | '15' | '15+'
+let tfCat  = 'all';   // 'all' | カテゴリ名
+let tfTag  = 'all';   // 'all' | タグ名
+
+// よく使うキーワードタグ（動画のタグに含まれているものを優先表示）
+const KEYWORD_TAGS = ['肩','腰','首','脚','背中','全身','朝','夜ヨガ','寝る前','寝たまま','座ったまま','初心者','ストレッチ','自律神経','安眠','疲労回復','むくみ','骨盤','デトックス','筋膜リリース'];
+
+const TIME_FILTERS = [
+  {label:'すべて', val:'all'},
+  {label:'5分以内', val:'5'},
+  {label:'10分以内', val:'10'},
+  {label:'15分以内', val:'15'},
+  {label:'15分以上', val:'15+'},
+];
+
+function getPool() {
+  let pool = videos.length ? videos : DEFAULT_VIDEOS;
+  // 時間フィルター
+  if (tfTime === '5')   pool = pool.filter(v => v.mins <= 5);
+  else if (tfTime === '10')  pool = pool.filter(v => v.mins <= 10);
+  else if (tfTime === '15')  pool = pool.filter(v => v.mins <= 15);
+  else if (tfTime === '15+') pool = pool.filter(v => v.mins >= 15);
+  // カテゴリフィルター
+  if (tfCat !== 'all') pool = pool.filter(v => v.cat === tfCat);
+  // タグフィルター
+  if (tfTag !== 'all') pool = pool.filter(v => v.tags && v.tags.some(t => t.includes(tfTag) || tfTag.includes(t)));
+  return pool;
+}
+
+function setTfTime(val) { tfTime = val; renderTimerFilters(); pickVideo(); }
+function setTfCat(val)  { tfCat  = val; renderTimerFilters(); pickVideo(); }
+function setTfTag(val)  { tfTag  = val; renderTimerFilters(); pickVideo(); }
+
+function renderTimerFilters() {
+  // 時間チップ
+  const timeRow = document.getElementById('tf-time');
+  if (timeRow) {
+    timeRow.innerHTML = TIME_FILTERS.map(f =>
+      `<button class="fchip ${tfTime===f.val ? (f.val==='15+'?'warn-on':'on') : ''}" onclick="setTfTime('${f.val}')">${f.label}</button>`
+    ).join('');
+  }
+  // カテゴリチップ（動画から動的生成）
+  const allVids = videos.length ? videos : DEFAULT_VIDEOS;
+  const cats = ['all', ...new Set(allVids.map(v=>v.cat).filter(Boolean))];
+  const catRow = document.getElementById('tf-cat');
+  const catSection = document.getElementById('tf-cat-section');
+  if (catRow) {
+    if (cats.length <= 2) {
+      catSection && (catSection.style.display = 'none');
+    } else {
+      catSection && (catSection.style.display = '');
+      catRow.innerHTML = cats.map(c =>
+        `<button class="fchip ${tfCat===c?'on':''}" onclick="setTfCat('${c.replace(/'/g,"\\'")}')">
+          ${c==='all'?'すべて':esc(c)}
+        </button>`
+      ).join('');
+    }
+  }
+  // タグフィルター（実際の動画に含まれるKEYWORD_TAGSのみ表示）
+  const existingTags = new Set(allVids.flatMap(v => v.tags || []));
+  const visibleTags = KEYWORD_TAGS.filter(t => [...existingTags].some(et => et.includes(t) || t.includes(et)));
+  const tagRow = document.getElementById('tf-tag');
+  const tagSection = document.getElementById('tf-tag-section');
+  if (tagRow) {
+    if (!visibleTags.length) {
+      tagSection && (tagSection.style.display = 'none');
+    } else {
+      tagSection && (tagSection.style.display = '');
+      tagRow.innerHTML = `<button class="fchip ${tfTag==='all'?'on':''}" onclick="setTfTag('all')">すべて</button>` +
+        visibleTags.map(t =>
+          `<button class="fchip ${tfTag===t?'on':''}" onclick="setTfTag('${t}')">${t}</button>`
+        ).join('');
+    }
+  }
+  // 対象件数
+  const pool = getPool();
+  const countEl = document.getElementById('tf-count');
+  if (countEl) {
+    countEl.textContent = pool.length > 0 ? `対象: ${pool.length}本` : '⚠️ 該当なし — フィルターを変えてみてください';
+    countEl.style.color = pool.length === 0 ? 'var(--amber)' : 'var(--sub)';
+  }
+}
+function pickVideo() {
+  const pool = getPool();
+  if (!pool.length) { renderSuggest(null); return; }
+  let next;
+  do { next = Math.floor(Math.random() * pool.length); }
+  while (next === currentIdx && pool.length > 1);
+  currentIdx = next;
+  renderSuggest(pool[currentIdx]);
+}
+function skipVideo() {
+  pickVideo();
+  showToast('別の動画に切り替えました');
+}
+
+// ─── YOUTUBE UTILS ───
+function getYtId(url) {
+  if (!url) return null;
+  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+function getThumbUrl(url) {
+  const id = getYtId(url);
+  return id ? `https://img.youtube.com/vi/${id}/mqdefault.jpg` : null;
+}
+
+// ─── RENDER SUGGEST ───
+function renderSuggest(v) {
+  const area = document.getElementById('suggest-area');
+  if (!v) {
+    area.innerHTML = '<div class="empty-state"><div class="e-icon">📋</div><p>「リスト」タブから動画を追加してください</p></div>';
+    return;
+  }
+  const col = COLORS.find(c=>c.id===v.color) || COLORS[0];
+  const hasWebhook = !!settings.webhookUrl;
+  const ch = settings.channel || '#運動記録';
+  const thumb = getThumbUrl(v.url);
+  const thumbHtml = thumb ? `
+    <a href="${esc(v.url)}" target="_blank" class="thumb-wrap">
+      <img src="${thumb}" alt="${esc(v.title)}" loading="lazy" onerror="this.parentElement.style.display='none'">
+      <div class="thumb-play"><div class="thumb-play-btn">▶</div></div>
+    </a>` : '';
+  area.innerHTML = `
+    <div class="slabel">おすすめの動画</div>
+    <div class="suggest-wrap">
+      ${thumbHtml}
+      <div class="cat-badge" style="background:${col.bg};color:${col.fg}">${v.cat||'運動'} · ${v.mins}分</div>
+      <div class="suggest-title">${esc(v.title)}</div>
+      <div class="tag-row">
+        ${v.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}
+      </div>
+      <div class="act-row">
+        <a href="${esc(v.url)}" class="btn-yt" target="_blank">▶ YouTubeで見る</a>
+        <button class="btn-slack ${hasWebhook?'':'no-webhook'}" id="slack-btn" onclick="sendSlack()" title="${hasWebhook?'Slackに投稿':'設定タブでWebhook URLを入力するとSlack通知が使えます'}">
+          ${hasWebhook ? '📢 '+ch+'に投稿' : '📢 Slack未設定'}
+        </button>
+        <button class="btn-outline" onclick="skipVideo()">↻ 別の動画</button>
+      </div>
+      <button class="btn-done" onclick="markDone()">✓ 完了してリセット</button>
+    </div>`;
+}
+
+// ─── SLACK ───
+async function sendSlack() {
+  if (!settings.webhookUrl) { switchTab('settings', document.querySelectorAll('.tab-btn')[2]); return; }
+  const pool = getPool();
+  if (currentIdx < 0 || !pool[currentIdx]) return;
+  const v = pool[currentIdx];
+  const btn = document.getElementById('slack-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> 送信中...';
+  const text = `🏃 *運動リマインダー！*\n\n${v.cat||'運動'} ${v.mins}分のプログラムはこちら：\n\n*${v.title}*\n${v.tags.map(t=>'#'+t).join(' ')}\n\n▶ ${v.url}`;
+  try {
+    const body = new URLSearchParams();
+    body.append('payload', JSON.stringify({text}));
+    await fetch(settings.webhookUrl, {method:'POST', mode:'no-cors', body});
+    addHistory(v, true);
+    showToast('✅ Slackに投稿しました！', 'ok');
+  } catch(e) {
+    showToast('⚠️ エラーが発生しました', 'err');
+  }
+  const ch = settings.channel || '#運動記録';
+  btn.disabled = false;
+  btn.innerHTML = '📢 ' + ch + 'に投稿';
+}
+
+function markDone() {
+  const pool = getPool();
+  if (currentIdx >= 0 && pool[currentIdx]) addHistory(pool[currentIdx], false);
+  stopTimer(); remaining = totalSecs; updateDisplay();
+  document.getElementById('tstatus').textContent = '開始前';
+  pickVideo();
+  startTimer();
+  showToast('✓ お疲れさまでした！次のタイマーを開始します', 'ok');
+}
+
+// ─── HISTORY ───
+function addHistory(v, slack) {
+  const now = new Date();
+  history.unshift({title:v.title, time:pad(now.getHours())+':'+pad(now.getMinutes()), mins:v.mins, cat:v.cat, slack, color:v.color});
+  if (history.length > 20) history.pop();
+  save();
+  renderHistory();
+}
+function renderHistory() {
+  const area = document.getElementById('history-area');
+  if (!history.length) { area.innerHTML=''; return; }
+  const today = history.slice(0,8);
+  area.innerHTML = `<div class="slabel">今日の記録</div>
+    <div class="hist-card">
+      ${today.map(h=>{
+        const col = COLORS.find(c=>c.id===h.color)||COLORS[0];
+        return `<div class="hist-row">
+          <div class="hdot" style="background:${h.slack?'var(--slack)':col.dot}"></div>
+          <span class="htime">${h.time}</span>
+          <span class="htitle">${esc(h.title)}</span>
+          <span class="hdur">${h.mins}分</span>
+          ${h.slack?'<span class="hslack">Slack済</span>':''}
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+// ─── BANNER ───
+function showBanner(msg) {
+  const b = document.getElementById('banner');
+  document.getElementById('banner-text').textContent = msg;
+  b.classList.add('show');
+  setTimeout(()=>b.classList.remove('show'), 7000);
+}
+
+// ─── LIST ───
+function renderList() {
+  renderFilters();
+  const el = document.getElementById('video-list');
+  let list = videos;
+  const isDefault = !localStorage.getItem('mv_videos');
+  if (filterCat !== 'all') list = list.filter(v => v.cat === filterCat);
+  if (filterMaxMins > 0)   list = list.filter(v => v.mins <= filterMaxMins);
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="e-icon">🎬</div><p>動画がありません。<br>「＋ 追加」から登録してください。</p></div>`;
+    return;
+  }
+  const hint = isDefault ? `<div style="background:var(--amber-l);border:1px solid rgba(184,114,10,.2);border-radius:var(--r-sm);padding:10px 13px;margin-bottom:12px;font-size:12px;color:var(--amber);line-height:1.7">
+    💡 これはサンプルです。「＋ 追加」から自分のYouTube動画を登録できます。<br>JSONファイルからまとめてインポートも可能です（設定タブ）。
+  </div>` : '';
+  el.innerHTML = hint + list.map(v => {
+    const col = COLORS.find(c=>c.id===v.color)||COLORS[0];
+    return `<div class="video-item">
+      <div class="vi-main">
+        <div class="vi-title">${esc(v.title)}</div>
+        <div class="vi-meta">
+          <span class="vi-badge" style="background:${col.bg};color:${col.fg}">${v.cat||'—'}</span>
+          <span class="vi-badge" style="background:var(--green-l);color:var(--green)">${v.mins}分</span>
+          ${v.tags.slice(0,2).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}
+        </div>
+      </div>
+      <div class="vi-actions">
+        <button class="btn-icon" onclick="editVideo('${v.id}')" title="編集">✏️</button>
+        <button class="btn-icon del" onclick="deleteVideo('${v.id}')" title="削除">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderFilters() {
+  const cats = ['all', ...new Set(videos.map(v=>v.cat).filter(Boolean))];
+  const times = [{label:'全て',val:0},{label:'5分以内',val:5},{label:'10分以内',val:10},{label:'15分以内',val:15}];
+  document.getElementById('filter-row').innerHTML =
+    cats.map(c=>`<button class="filter-chip ${filterCat===c?'on':''}" onclick="setCatFilter('${c}')">${c==='all'?'すべて':esc(c)}</button>`).join('') +
+    '&nbsp;' +
+    times.map(t=>`<button class="filter-chip ${filterMaxMins===t.val?'on':''}" onclick="setTimeFilter(${t.val})">${t.label}</button>`).join('');
+}
+function setCatFilter(c) { filterCat=c; renderList(); }
+function setTimeFilter(v) { filterMaxMins=v; renderList(); }
+
+// ─── MODAL ───
+function openModal(id) {
+  editId = id || null;
+  selectedColor = 'green';
+  document.getElementById('modal-title').textContent = id ? '動画を編集' : '動画を追加';
+  if (id) {
+    const v = videos.find(x=>x.id===id);
+    document.getElementById('f-title').value = v.title;
+    document.getElementById('f-url').value   = v.url;
+    document.getElementById('f-mins').value  = v.mins;
+    document.getElementById('f-cat').value   = v.cat||'';
+    document.getElementById('f-tags').value  = v.tags.join(', ');
+    selectedColor = v.color || 'green';
+  } else {
+    document.getElementById('f-title').value = '';
+    document.getElementById('f-url').value   = '';
+    document.getElementById('f-mins').value  = '';
+    document.getElementById('f-cat').value   = '';
+    document.getElementById('f-tags').value  = '';
+  }
+  // カラーチップ
+  document.getElementById('color-row').innerHTML = COLORS.map(c=>
+    `<div class="color-chip ${selectedColor===c.id?'on':''}" style="background:${c.bg};border-color:${c.fg}" onclick="selectColor('${c.id}',this)"></div>`
+  ).join('');
+  document.getElementById('modal-bg').classList.add('open');
+}
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); }
+function closeModalBg(e) { if(e.target===document.getElementById('modal-bg')) closeModal(); }
+function selectColor(id, el) {
+  selectedColor = id;
+  document.querySelectorAll('.color-chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+}
+function editVideo(id) { openModal(id); }
+
+function saveVideo() {
+  const title = document.getElementById('f-title').value.trim();
+  const url   = document.getElementById('f-url').value.trim();
+  const mins  = parseInt(document.getElementById('f-mins').value);
+  const cat   = document.getElementById('f-cat').value.trim() || 'その他';
+  const tags  = document.getElementById('f-tags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  if (!title || !url || !mins) { showToast('タイトル・URL・時間は必須です','err'); return; }
+  if (editId) {
+    const i = videos.findIndex(v=>v.id===editId);
+    if (i>=0) videos[i] = {id:editId, title, url, mins, cat, tags, color:selectedColor};
+  } else {
+    videos.push({id:'v'+Date.now(), title, url, mins, cat, tags, color:selectedColor});
+  }
+  save(); closeModal(); renderList();
+  showToast(editId ? '更新しました' : '追加しました', 'ok');
+}
+
+function deleteVideo(id) {
+  if (!confirm('この動画を削除しますか？')) return;
+  videos = videos.filter(v=>v.id!==id);
+  save(); renderList();
+  showToast('削除しました');
+}
+
+// ─── SETTINGS ───
+function loadSettings() {
+  document.getElementById('wh-input').value   = settings.webhookUrl  || '';
+  document.getElementById('wh-channel').value = settings.channel     || '';
+  document.getElementById('sound-select').value = settings.sound     || 'beep';
+  updateWebhookStatus();
+}
+function updateWebhookStatus() {
+  const el = document.getElementById('wh-status');
+  const has = !!settings.webhookUrl;
+  el.innerHTML = `<div class="wdot" style="background:${has?'var(--green)':'var(--sub)'}"></div>
+    <span style="color:${has?'var(--green)':'var(--sub)'};font-size:12px">${has?'設定済み':'未設定 — タブ通知のみ有効'}</span>`;
+}
+function saveSettings() {
+  const url = document.getElementById('wh-input').value.trim();
+  settings.webhookUrl = url;
+  settings.channel    = document.getElementById('wh-channel').value.trim();
+  settings.sound      = document.getElementById('sound-select').value;
+  save(); updateWebhookStatus();
+  // タイマー画面のSlackボタンを更新
+  const pool = getPool();
+  if (currentIdx >= 0 && pool[currentIdx]) renderSuggest(pool[currentIdx]);
+  showToast('設定を保存しました', 'ok');
+}
+
+// ─── EXPORT / IMPORT ───
+function exportData() {
+  const data = {videos, settings:{...settings, webhookUrl:''}, history, version:1};
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'movement_reminder_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  showToast('エクスポートしました', 'ok');
+}
+function importData(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const d = JSON.parse(ev.target.result);
+      if (d.videos) {
+        // 既存動画のURLセット（重複チェック用）
+        const existingUrls = new Set(videos.map(v => v.url));
+        let added = 0, skipped = 0;
+        for (const v of d.videos) {
+          if (existingUrls.has(v.url)) {
+            skipped++;
+          } else {
+            // IDが衝突しないよう付け直す
+            videos.push({...v, id: 'imp_' + Date.now() + '_' + Math.random().toString(36).slice(2,7)});
+            existingUrls.add(v.url);
+            added++;
+          }
+        }
+        save(); renderList(); renderTimerFilters();
+        showToast(`追加: ${added}本 / スキップ(重複): ${skipped}本`, 'ok');
+      } else {
+        showToast('動画データが見つかりません', 'err');
+      }
+    } catch { showToast('ファイルが不正です', 'err'); }
+    // input をリセット（同じファイルを再インポートできるよう）
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+}
+function clearAllData() {
+  if (!confirm('全データを削除します。元に戻せません。よろしいですか？')) return;
+  localStorage.removeItem('mv_videos');
+  localStorage.removeItem('mv_settings');
+  localStorage.removeItem('mv_history');
+  videos=DEFAULT_VIDEOS; settings={}; history=[];
+  save(); showToast('削除しました');
+}
+
+// ─── TOAST ───
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type?' '+type:'');
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+// ─── UTIL ───
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ─── INIT ───
+renderTimerFilters();
+pickVideo();
+updateDisplay();
+renderHistory();
+</script>
+</body>
+</html>
